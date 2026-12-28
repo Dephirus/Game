@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+game-app/android/app/build/
+game-app/android/.gradle/
+parent-app/android/app/build/
+parent-app/android/.gradle/
+*.keystore
+releases/*.apk

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Genitori - Tommy e Melly</string>
+    <string name="title_activity_main">Genitori - Tommy e Melly</string>
+    <string name="package_name">it.tommymelly.genitori</string>
+    <string name="custom_url_scheme">it.tommymelly.genitori</string>
+</resources>

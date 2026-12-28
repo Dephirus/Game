@@ -1,0 +1,12 @@
+{
+  "name": "le-avventure-di-tommy-e-melly",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Le avventure di Tommy e Melly (Android game + offline parent control companion app)",
+  "scripts": {
+    "build:game": "npm --prefix game-app run build",
+    "build:parent": "npm --prefix parent-app run build",
+    "build:all": "npm run build:game && npm run build:parent"
+  }
+}
