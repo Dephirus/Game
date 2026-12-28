@@ -7,4 +7,3 @@ game-app/android/.gradle/
 parent-app/android/app/build/
 parent-app/android/.gradle/
 *.keystore
-releases/*.apk
