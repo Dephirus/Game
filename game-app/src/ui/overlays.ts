@@ -170,6 +170,97 @@ export function showGameOverModal(opts: GameOverOptions): HTMLElement {
   return backdrop;
 }
 
+export interface MellyLevelCompleteOptions {
+  level: number;
+  score: number;
+  best: number;
+  isNewRecord: boolean;
+  stars: number;
+  finishedAll: boolean;
+  timeExpired: boolean;
+  onNextLevel: (nextLevel: number) => void;
+  onReplayLevel: () => void;
+  onOpenMap: () => void;
+  onMenu: () => void;
+}
+
+export function showMellyLevelCompleteModal(opts: MellyLevelCompleteOptions): HTMLElement {
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  const starsText = '⭐'.repeat(opts.stars) + '☆'.repeat(3 - opts.stars);
+
+  backdrop.innerHTML = `
+    <div class="modal-card melly-theme">
+      <img class="modal-avatar" src="./assets/melly_portrait.jpg" alt="Melly" />
+      ${
+        opts.finishedAll
+          ? `<div class="new-record-badge">👑 CAMPIONESSA DEL REGNO!</div>`
+          : opts.isNewRecord
+            ? `<div class="new-record-badge">🏆 NUOVO RECORD!</div>`
+            : ''
+      }
+      <h2 class="modal-title">${
+        opts.finishedAll
+          ? 'Hai completato tutti i 20 livelli!'
+          : `Livello ${opts.level} Completato!`
+      }</h2>
+      <div class="level-stars-big">${starsText}</div>
+      <p class="modal-text">
+        ${
+          opts.finishedAll
+            ? 'Bravissima Melly! Sei la regina di tutti gli animaletti e degli unicorni magici!'
+            : 'Bravissima Melly! Pronta per la prossima avventura?'
+        }
+      </p>
+
+      <div class="score-summary-grid">
+        <div class="score-box">
+          <span>Punteggio</span>
+          <strong>${opts.score}</strong>
+        </div>
+        <div class="score-box">
+          <span>Record</span>
+          <strong style="color:#fde047">${opts.best}</strong>
+        </div>
+      </div>
+
+      <div class="btn-stack">
+        ${
+          !opts.finishedAll && !opts.timeExpired
+            ? `<button class="btn btn-primary-melly" data-action="next">✨ Livello ${opts.level + 1} ▶</button>`
+            : `<button class="btn btn-primary-melly" data-action="replay">🔄 Rigioca Livello ${opts.level}</button>`
+        }
+        <button class="btn btn-secondary" data-action="map">🗺️ Mappa dei 20 Livelli</button>
+        <button class="btn btn-secondary" data-action="menu">🏠 Torna al Menu</button>
+      </div>
+    </div>
+  `;
+
+  backdrop.querySelector('[data-action="next"]')?.addEventListener('click', () => {
+    audio.playClick();
+    backdrop.remove();
+    opts.onNextLevel(opts.level + 1);
+  });
+  backdrop.querySelector('[data-action="replay"]')?.addEventListener('click', () => {
+    audio.playClick();
+    backdrop.remove();
+    opts.onReplayLevel();
+  });
+  backdrop.querySelector('[data-action="map"]')?.addEventListener('click', () => {
+    audio.playClick();
+    backdrop.remove();
+    opts.onOpenMap();
+  });
+  backdrop.querySelector('[data-action="menu"]')?.addEventListener('click', () => {
+    audio.playClick();
+    backdrop.remove();
+    opts.onMenu();
+  });
+
+  document.body.appendChild(backdrop);
+  return backdrop;
+}
+
 export function showTurnLockedModal(
   lockedKid: KidId,
   onStartOther: (other: KidId) => void

@@ -30,6 +30,11 @@ export interface GameStateData {
     consecutiveCount: number;
     lockedKid: KidId | null;
   };
+  mellyProgress: {
+    unlockedLevel: number;
+    levelStars: Record<number, number>;
+    completedAll: boolean;
+  };
 }
 
 const STORAGE_KEY = 'tommy_melly_game_state_v1';
@@ -66,6 +71,11 @@ function createDefaultState(): GameStateData {
       consecutiveCount: 0,
       lockedKid: null,
     },
+    mellyProgress: {
+      unlockedLevel: 1,
+      levelStars: {},
+      completedAll: false,
+    },
   };
 }
 
@@ -90,6 +100,11 @@ class StorageManager {
         parental: { ...def.parental, ...(parsed.parental ?? {}) },
         usage: { ...def.usage, ...(parsed.usage ?? {}) },
         turns: { ...def.turns, ...(parsed.turns ?? {}) },
+        mellyProgress: {
+          ...def.mellyProgress,
+          ...(parsed.mellyProgress ?? {}),
+          levelStars: { ...(parsed.mellyProgress?.levelStars ?? {}) },
+        },
       };
     } catch {
       return createDefaultState();
@@ -150,6 +165,45 @@ class StorageManager {
       this.save();
       return { isNewRecord, best: this.state.scores.mellyBest };
     }
+  }
+
+  /**
+   * Saves Melly level completion (stars 1..3 & next level unlock).
+   * Per user rule: 1 game in Melly = losing all 3 lives, so winning a level does NOT increment consecutiveCount,
+   * while lifting Tommy's previous turn-lock cleanly since Melly has actively played her turn!
+   */
+  recordMellyLevelWin(
+    level: number,
+    livesLeft: number,
+    score: number
+  ): { stars: number; isNewRecord: boolean; best: number; unlockedLevel: number; finishedAll: boolean } {
+    const stars = Math.max(1, Math.min(3, livesLeft));
+    const prevStars = this.state.mellyProgress.levelStars[level] ?? 0;
+    if (stars > prevStars) {
+      this.state.mellyProgress.levelStars[level] = stars;
+    }
+    if (level >= 20) {
+      this.state.mellyProgress.completedAll = true;
+      this.state.mellyProgress.unlockedLevel = 20;
+    } else if (level + 1 > this.state.mellyProgress.unlockedLevel) {
+      this.state.mellyProgress.unlockedLevel = level + 1;
+    }
+
+    // Winning as Melly means she took her turn -> unlock Tommy if he was previously locked
+    if (this.state.turns.lockedKid === 'tommy') {
+      this.state.turns.lockedKid = null;
+      this.state.turns.activeKid = 'melly';
+      this.state.turns.consecutiveCount = 0;
+    }
+
+    const { isNewRecord, best } = this.recordScore('melly', score);
+    return {
+      stars,
+      isNewRecord,
+      best,
+      unlockedLevel: this.state.mellyProgress.unlockedLevel,
+      finishedAll: level >= 20,
+    };
   }
 
   /**

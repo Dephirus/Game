@@ -769,3 +769,204 @@ body,
   height: 16px;
   display: block;
 }
+
+/* --- MELLY MISSION PROGRESS HUD --- */
+.melly-mission-box {
+  min-width: 176px;
+  border-color: rgba(255, 180, 226, 0.75);
+}
+
+.mission-count-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.mission-pts {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fde047;
+}
+
+.mission-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.mission-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff5ca8, #fde047);
+  transition: width 0.25s ease;
+}
+
+.level-stars-big {
+  font-size: 2.1rem;
+  letter-spacing: 0.16em;
+  margin: 4px 0 8px;
+  filter: drop-shadow(0 4px 10px rgba(250, 204, 21, 0.45));
+}
+
+/* --- MELLY 20-LEVEL MAP SCREEN --- */
+.melly-map-screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--safe-top) + 10px) 16px calc(var(--safe-bottom) + 14px);
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 92, 168, 0.34), transparent 48%),
+    radial-gradient(circle at 82% 24%, rgba(168, 85, 247, 0.32), transparent 50%),
+    linear-gradient(175deg, #2b1046 0%, #1d123b 52%, #13112d 100%);
+  overflow: hidden;
+}
+
+.melly-map-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.melly-map-title-wrap {
+  text-align: center;
+  flex: 1;
+}
+
+.melly-map-title-wrap h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.melly-map-title-wrap p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fbcfe8;
+}
+
+.map-continue-btn {
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.zones-scroll {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: 14px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.zone-card {
+  border-radius: 22px;
+  padding: 13px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.zone-card.zone-meadow {
+  background: linear-gradient(145deg, rgba(22, 163, 74, 0.32), rgba(56, 189, 248, 0.22));
+  border-color: rgba(134, 239, 172, 0.52);
+}
+
+.zone-card.zone-rainbow {
+  background: linear-gradient(145deg, rgba(236, 72, 153, 0.3), rgba(56, 189, 248, 0.26));
+  border-color: rgba(249, 168, 212, 0.56);
+}
+
+.zone-card.zone-forest {
+  background: linear-gradient(145deg, rgba(217, 119, 6, 0.32), rgba(34, 197, 94, 0.26));
+  border-color: rgba(253, 224, 71, 0.55);
+}
+
+.zone-card.zone-starlight {
+  background: linear-gradient(145deg, rgba(126, 34, 206, 0.42), rgba(49, 46, 129, 0.45));
+  border-color: rgba(216, 180, 254, 0.62);
+}
+
+.zone-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.zone-header h3 {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.zone-header span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.level-tile {
+  border-radius: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.12s ease;
+}
+
+.level-tile.unlocked:active {
+  transform: scale(0.93);
+}
+
+.level-tile.current {
+  border-color: #fde047;
+  background: linear-gradient(155deg, rgba(255, 92, 168, 0.85), rgba(147, 51, 234, 0.88));
+  box-shadow: 0 4px 14px rgba(250, 204, 21, 0.45);
+}
+
+.level-tile.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.level-tile-emoji {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.level-tile-num {
+  font-size: 1.02rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.level-tile-stars {
+  font-size: 0.64rem;
+  color: #fde047;
+  letter-spacing: 0.02em;
+}
+

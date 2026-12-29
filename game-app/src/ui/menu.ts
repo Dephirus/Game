@@ -88,7 +88,7 @@ export function renderMenu(container: HTMLElement, callbacks: MenuCallbacks): vo
           <div class="card-info">
             <div>
               <div class="card-badge-row">
-                <span class="card-tag">🦄 Prato Magico</span>
+                <span class="card-tag">🦄 Lv ${st.mellyProgress.unlockedLevel}/20</span>
                 ${
                   mellyRemTurns !== null && !mellyLocked
                     ? `<span class="turn-pips">${mellyRemTurns}/${limit} partite</span>`
@@ -96,7 +96,7 @@ export function renderMenu(container: HTMLElement, callbacks: MenuCallbacks): vo
                 }
               </div>
               <h2 class="card-name">Melly</h2>
-              <p class="card-desc">Raccogli gattini, cagnolini, coniglietti, panda e unicorni magici!</p>
+              <p class="card-desc">20 livelli magici con gattini, panda, cagnolini, coniglietti, koala e unicorni!</p>
             </div>
             <div class="card-footer">
               <span class="record-badge">🏆 ${st.scores.mellyBest}</span>

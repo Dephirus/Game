@@ -3,8 +3,10 @@ import { App as CapApp } from '@capacitor/app';
 import { audio } from './core/audio';
 import { KidId, storage } from './core/storage';
 import { renderMenu } from './ui/menu';
+import { renderMellyLevelMap } from './ui/mellyMap';
 import {
   showGameOverModal,
+  showMellyLevelCompleteModal,
   showParentCodeModal,
   showPauseModal,
   showTimeExpiredModal,
@@ -13,12 +15,13 @@ import {
 import { TommyGame } from './games/tommy/TommyGame';
 import { MellyGame } from './games/melly/MellyGame';
 
-type Screen = 'menu' | 'tommy' | 'melly';
+type Screen = 'menu' | 'melly-map' | 'tommy' | 'melly';
 
 class GameAppController {
   private root: HTMLElement;
   private screen: Screen = 'menu';
   private activeGame: TommyGame | MellyGame | null = null;
+  private currentMellyLevel = 1;
   private oneMinuteWarnedDate = '';
   private timeWarningToast: HTMLElement | null = null;
   private lastTickMs = Date.now();
@@ -52,13 +55,11 @@ class GameAppController {
       }
     };
 
-    // Check URL query parameter in browser / web testing too
     const browserCode = new URLSearchParams(window.location.search).get('code');
     if (browserCode) {
       handleUrl(window.location.href);
     }
 
-    // Capacitor Android deep link (`tommymelly://apply?code=XXXXXXXXXX`)
     try {
       CapApp.addListener('appUrlOpen', (event) => {
         if (event.url) handleUrl(event.url);
@@ -69,7 +70,7 @@ class GameAppController {
         })
         .catch(() => {});
     } catch {
-      // Running in plain browser
+      // Plain browser
     }
   }
 
@@ -83,14 +84,16 @@ class GameAppController {
         if (this.screen === 'menu') {
           this.renderCurrentMenu();
           audio.startMusic('menu');
+        } else if (this.screen === 'melly-map') {
+          this.renderMellyMap();
+          audio.startMusic('menu');
         }
       }
     });
 
-    // First user tap unlocks WebAudio on Android WebView
     const unlockOnce = () => {
       audio.unlock();
-      if (this.screen === 'menu') audio.startMusic('menu');
+      if (this.screen === 'menu' || this.screen === 'melly-map') audio.startMusic('menu');
       window.removeEventListener('touchstart', unlockOnce);
       window.removeEventListener('mousedown', unlockOnce);
     };
@@ -107,7 +110,7 @@ class GameAppController {
 
       if (document.visibilityState !== 'visible') return;
       if (storage.isDailyTimeExpired()) {
-        if (this.screen === 'menu') {
+        if (this.screen === 'menu' || this.screen === 'melly-map') {
           showTimeExpiredModal(() => this.openParentModal());
         }
         return;
@@ -123,15 +126,13 @@ class GameAppController {
       }
 
       if (rem !== null && rem <= 0) {
-        if (this.screen === 'menu') {
-          this.renderCurrentMenu();
+        if (this.screen === 'menu' || this.screen === 'melly-map') {
+          this.goToMenu();
           showTimeExpiredModal(() => this.openParentModal());
         } else {
-          // Gently let active run stop with a clear notice
-          this.showToast('🌙 Tempo finito! Completa questa corsa.', 4000);
+          this.showToast('🌙 Tempo finito! Completa questa partita.', 4000);
         }
       } else if (this.screen === 'menu') {
-        // Keep remaining-time pill fresh on menu
         const pill = this.root.querySelector('.time-pill');
         if (pill && rem !== null) {
           const mins = Math.ceil(rem / 60);
@@ -162,6 +163,8 @@ class GameAppController {
     showParentCodeModal(() => {
       if (this.screen === 'menu') {
         this.renderCurrentMenu();
+      } else if (this.screen === 'melly-map') {
+        this.renderMellyMap();
       }
     });
   }
@@ -175,9 +178,22 @@ class GameAppController {
 
   private renderCurrentMenu(): void {
     renderMenu(this.root, {
-      onSelectGame: (kid) => this.tryStartGame(kid),
+      onSelectGame: (kid) => this.tryEnterKid(kid),
       onOpenParentArea: () => this.openParentModal(),
     });
+    if (storage.isDailyTimeExpired()) {
+      showTimeExpiredModal(() => this.openParentModal());
+    }
+  }
+
+  private renderMellyMap(): void {
+    this.destroyActiveGame();
+    this.screen = 'melly-map';
+    renderMellyLevelMap(this.root, {
+      onSelectLevel: (level) => this.tryStartMellyLevel(level),
+      onBackToMenu: () => this.goToMenu(),
+    });
+    audio.startMusic('menu');
     if (storage.isDailyTimeExpired()) {
       showTimeExpiredModal(() => this.openParentModal());
     }
@@ -190,60 +206,106 @@ class GameAppController {
     audio.startMusic('menu');
   }
 
-  private tryStartGame(kid: KidId): void {
+  private checkAccess(kid: KidId): boolean {
     const check = storage.canStartGame(kid);
     if (!check.allowed) {
       if (check.reason === 'time_expired') {
         showTimeExpiredModal(() => this.openParentModal());
       } else if (check.reason === 'turn_locked') {
         audio.playTurnPass();
-        showTurnLockedModal(kid, (other) => this.tryStartGame(other));
+        showTurnLockedModal(kid, (other) => this.tryEnterKid(other));
       }
-      return;
+      return false;
     }
-    this.startGame(kid);
+    return true;
   }
 
-  private startGame(kid: KidId): void {
-    this.destroyActiveGame();
-    this.screen = kid;
-
+  private tryEnterKid(kid: KidId): void {
+    if (!this.checkAccess(kid)) return;
     if (kid === 'tommy') {
-      const game = new TommyGame(this.root, {
-        onGameOver: (score, chips) =>
-          this.handleGameOver('tommy', score, `Hai raccolto ${chips} microchip nel laboratorio!`),
-        onPauseRequest: () =>
-          showPauseModal(
-            'tommy',
-            () => game.resume(),
-            () => this.tryStartGame('tommy'),
-            () => this.goToMenu()
-          ),
-        onMuteToggle: () => audio.toggleMute(),
-      });
-      this.activeGame = game;
-      game.start();
+      this.startTommyGame();
     } else {
-      const game = new MellyGame(this.root, {
-        onGameOver: (score, animals) =>
-          this.handleGameOver('melly', score, `Hai coccolato ${animals} animaletti nel prato magico!`),
-        onPauseRequest: () =>
-          showPauseModal(
-            'melly',
-            () => game.resume(),
-            () => this.tryStartGame('melly'),
-            () => this.goToMenu()
-          ),
-        onMuteToggle: () => audio.toggleMute(),
-      });
-      this.activeGame = game;
-      game.start();
+      this.renderMellyMap();
     }
+  }
+
+  private tryStartMellyLevel(level: number): void {
+    if (!this.checkAccess('melly')) return;
+    this.startMellyLevel(level);
+  }
+
+  private startTommyGame(): void {
+    this.destroyActiveGame();
+    this.screen = 'tommy';
+
+    const game = new TommyGame(this.root, {
+      onGameOver: (score, chips) =>
+        this.handleGameOver('tommy', score, `Hai raccolto ${chips} microchip nel laboratorio!`),
+      onPauseRequest: () =>
+        showPauseModal(
+          'tommy',
+          () => game.resume(),
+          () => this.tryEnterKid('tommy'),
+          () => this.goToMenu()
+        ),
+      onMuteToggle: () => audio.toggleMute(),
+    });
+    this.activeGame = game;
+    game.start();
+  }
+
+  private startMellyLevel(level: number): void {
+    this.destroyActiveGame();
+    this.screen = 'melly';
+    this.currentMellyLevel = level;
+
+    const game = new MellyGame(this.root, level, {
+      onLevelComplete: (lvl, score, livesLeft) =>
+        this.handleMellyLevelWin(lvl, score, livesLeft),
+      onGameOver: (lvl, score, collected) =>
+        this.handleGameOver(
+          'melly',
+          score,
+          `Livello ${lvl}: hai coccolato ${collected} animaletti prima di perdere i 3 cuoricini!`
+        ),
+      onPauseRequest: () =>
+        showPauseModal(
+          'melly',
+          () => game.resume(),
+          () => this.tryStartMellyLevel(this.currentMellyLevel),
+          () => this.renderMellyMap()
+        ),
+      onMuteToggle: () => audio.toggleMute(),
+    });
+    this.activeGame = game;
+    game.start();
+  }
+
+  private handleMellyLevelWin(level: number, score: number, livesLeft: number): void {
+    audio.stopMusic();
+    // Winning a level does NOT consume one of the 3 consecutive games (1 partita = 3 vite perse!)
+    const res = storage.recordMellyLevelWin(level, livesLeft, score);
+    const timeExpired = storage.isDailyTimeExpired();
+
+    showMellyLevelCompleteModal({
+      level,
+      score,
+      best: res.best,
+      isNewRecord: res.isNewRecord,
+      stars: res.stars,
+      finishedAll: res.finishedAll,
+      timeExpired,
+      onNextLevel: (next) => this.tryStartMellyLevel(next),
+      onReplayLevel: () => this.tryStartMellyLevel(level),
+      onOpenMap: () => this.renderMellyMap(),
+      onMenu: () => this.goToMenu(),
+    });
   }
 
   private handleGameOver(kid: KidId, score: number, extraStatLabel: string): void {
     audio.stopMusic();
     const { isNewRecord, best } = storage.recordScore(kid, score);
+    // Losing all 3 lives counts as 1 game toward the consecutive-game turn limit!
     const turnRes = storage.recordFinishedGame(kid);
     const timeExpired = storage.isDailyTimeExpired();
 
@@ -264,8 +326,11 @@ class GameAppController {
       consecutiveLimit: turnRes.limit,
       timeExpired,
       extraStatLabel,
-      onReplay: () => this.tryStartGame(kid),
-      onSwitchSibling: (other) => this.tryStartGame(other),
+      onReplay: () =>
+        kid === 'tommy'
+          ? this.tryEnterKid('tommy')
+          : this.tryStartMellyLevel(this.currentMellyLevel),
+      onSwitchSibling: (other) => this.tryEnterKid(other),
       onMenu: () => this.goToMenu(),
       onOpenParentCode: () => {
         this.goToMenu();

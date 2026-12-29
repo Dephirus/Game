@@ -177,6 +177,7 @@ export class TommyCharacterRig {
             const mesh = child as THREE.Mesh;
             mesh.castShadow = true;
             mesh.receiveShadow = true;
+            mesh.frustumCulled = false;
 
             const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             for (const mat of materials) {
@@ -331,15 +332,13 @@ export class TommyCharacterRig {
       else this.transitionClip('run');
     }
 
-    // 3. Smooth procedural container motion (primary animation for static GLB, subtle polish if rigged)
-    const hasDedicatedSlideClip = Boolean(this.actions.slide);
-
+    // 3. Container motion: subtle banking/squash when skeletal clips drive pose; full fallback if static GLB
     if (isSliding) {
-      // Back-slide pose: tilt backward cleanly, lower Y & slightly compact scale to clear high lasers/cryo pipes
-      const targetRotX = hasDedicatedSlideClip ? 0.15 : 1.06;
-      const targetPosY = hasDedicatedSlideClip ? 0.0 : 0.46;
-      const targetPosZ = hasDedicatedSlideClip ? 0.0 : -0.58;
-      const targetScaleY = hasDedicatedSlideClip ? 1.0 : 0.84;
+      const hasSlideClip = Boolean(this.actions.slide);
+      const targetRotX = hasSlideClip ? 0.0 : 1.06;
+      const targetPosY = hasSlideClip ? 0.0 : 0.46;
+      const targetPosZ = hasSlideClip ? -0.15 : -0.58;
+      const targetScaleY = hasSlideClip ? 1.0 : 0.84;
 
       this.body.position.y = lerp(this.body.position.y, targetPosY, 18);
       this.body.position.z = lerp(this.body.position.z, targetPosZ, 16);
@@ -347,39 +346,39 @@ export class TommyCharacterRig {
       this.body.rotation.y = lerp(this.body.rotation.y, 0, 14);
       this.body.rotation.z = lerp(this.body.rotation.z, laneTilt * 0.4, 14);
       this.body.scale.set(
-        lerp(this.body.scale.x, 1.04, 14),
+        lerp(this.body.scale.x, 1.0, 14),
         lerp(this.body.scale.y, targetScaleY, 16),
-        lerp(this.body.scale.z, 1.04, 14)
+        lerp(this.body.scale.z, 1.0, 14)
       );
     } else if (isJumping) {
-      // Agile jump pose: energetic forward pitch, subtle upward stretch
-      const pitch = THREE.MathUtils.clamp(-0.26 + playerY * 0.08, -0.32, 0.16);
-      this.body.position.y = lerp(this.body.position.y, 0.06, 14);
+      const hasJumpClip = Boolean(this.actions.jump);
+      const pitch = hasJumpClip ? 0.0 : THREE.MathUtils.clamp(-0.26 + playerY * 0.08, -0.32, 0.16);
+      this.body.position.y = lerp(this.body.position.y, hasJumpClip ? 0.0 : 0.06, 14);
       this.body.position.z = lerp(this.body.position.z, 0.0, 14);
       this.body.rotation.x = lerp(this.body.rotation.x, pitch, 12);
       this.body.rotation.y = lerp(this.body.rotation.y, laneTilt * 0.35, 10);
       this.body.rotation.z = lerp(this.body.rotation.z, laneTilt * 0.85, 12);
       this.body.scale.set(
-        lerp(this.body.scale.x, 0.96, 12),
-        lerp(this.body.scale.y, 1.06, 12),
-        lerp(this.body.scale.z, 0.96, 12)
+        lerp(this.body.scale.x, hasJumpClip ? 1.0 : 0.96, 12),
+        lerp(this.body.scale.y, hasJumpClip ? 1.0 : 1.06, 12),
+        lerp(this.body.scale.z, hasJumpClip ? 1.0 : 0.96, 12)
       );
     } else {
-      // Continuous sprint: rhythmic bobbing, alternating stride rock/twist, athletic forward lean
       this.runPhase += dt * 15.0 * slowFactor;
       const stride = Math.sin(this.runPhase);
       const bob = Math.abs(stride);
 
-      const bobAmp = this.hasClipAnimations ? 0.04 : 0.15;
-      const rockAmp = this.hasClipAnimations ? 0.02 : 0.085;
+      const bobAmp = this.hasClipAnimations ? 0.0 : 0.15;
+      const rockAmp = this.hasClipAnimations ? 0.0 : 0.085;
       const twistAmp = this.hasClipAnimations ? 0.0 : 0.09;
+      const forwardLean = this.hasClipAnimations ? 0.0 : -0.14 - bob * 0.04;
 
-      const squashY = 1.0 - this.landSquash * 0.14;
-      const squashXZ = 1.0 + this.landSquash * 0.09;
+      const squashY = 1.0 - this.landSquash * 0.11;
+      const squashXZ = 1.0 + this.landSquash * 0.07;
 
       this.body.position.y = lerp(this.body.position.y, bob * bobAmp, 22);
       this.body.position.z = lerp(this.body.position.z, 0.0, 14);
-      this.body.rotation.x = lerp(this.body.rotation.x, -0.14 - bob * 0.04, 14);
+      this.body.rotation.x = lerp(this.body.rotation.x, forwardLean, 14);
       this.body.rotation.y = lerp(this.body.rotation.y, stride * twistAmp, 14);
       this.body.rotation.z = lerp(this.body.rotation.z, laneTilt + stride * rockAmp, 14);
       this.body.scale.set(
