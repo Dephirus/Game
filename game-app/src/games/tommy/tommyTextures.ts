@@ -9,7 +9,6 @@ export interface TommyTexturePack {
   shieldFace: THREE.CanvasTexture;
   slowmoFace: THREE.CanvasTexture;
   hazardStripe: THREE.CanvasTexture;
-  jacketBack: THREE.CanvasTexture;
   glowSprite: THREE.CanvasTexture;
   contactShadow: THREE.CanvasTexture;
   hexShieldBubble: THREE.CanvasTexture;
@@ -333,42 +332,7 @@ export function createTommyTextures(): TommyTexturePack {
   }
   const hazardStripe = reg(toTexture(hCan, 2, 1));
 
-  // 9. Tommy jacket back texture (matches tommy_retro.jpeg — bright blue + cyan seams + crisp yellow bolt)
-  const [jCan, jCtx] = makeCanvas(256, 256);
-  const jGrad = jCtx.createLinearGradient(0, 0, 0, 256);
-  jGrad.addColorStop(0, '#1da4ff');
-  jGrad.addColorStop(0.55, '#197ae8');
-  jGrad.addColorStop(1, '#1458b8');
-  jCtx.fillStyle = jGrad;
-  jCtx.fillRect(0, 0, 256, 256);
-  // Darker navy side panels
-  jCtx.fillStyle = '#12499e';
-  jCtx.fillRect(0, 0, 56, 256);
-  jCtx.fillRect(200, 0, 56, 256);
-  // Crisp cyan piping seams
-  jCtx.strokeStyle = '#67e8f9';
-  jCtx.lineWidth = 7;
-  jCtx.beginPath();
-  jCtx.moveTo(58, 0);
-  jCtx.quadraticCurveTo(72, 128, 62, 256);
-  jCtx.moveTo(198, 0);
-  jCtx.quadraticCurveTo(184, 128, 194, 256);
-  jCtx.stroke();
-  // Iconic yellow lightning bolt on back!
-  jCtx.fillStyle = '#ffe21f';
-  jCtx.beginPath();
-  jCtx.moveTo(122, 46);
-  jCtx.lineTo(156, 46);
-  jCtx.lineTo(136, 112);
-  jCtx.lineTo(164, 112);
-  jCtx.lineTo(114, 214);
-  jCtx.lineTo(124, 138);
-  jCtx.lineTo(98, 138);
-  jCtx.closePath();
-  jCtx.fill();
-  const jacketBack = reg(toTexture(jCan));
-
-  // 10. Soft radial additive glow sprite (lightweight fake-bloom for mobile 60fps!)
+  // 9. Soft radial additive glow sprite (lightweight fake-bloom for mobile 60fps!)
   const [gCan, gCtx] = makeCanvas(128, 128);
   const gGrad = gCtx.createRadialGradient(64, 64, 4, 64, 64, 64);
   gGrad.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
@@ -379,7 +343,7 @@ export function createTommyTextures(): TommyTexturePack {
   gCtx.fillRect(0, 0, 128, 128);
   const glowSprite = reg(toTexture(gCan));
 
-  // 11. Contact shadow disc
+  // 10. Contact shadow disc
   const [csCan, csCtx] = makeCanvas(128, 128);
   const csGrad = csCtx.createRadialGradient(64, 64, 10, 64, 64, 60);
   csGrad.addColorStop(0, 'rgba(2, 6, 18, 0.78)');
@@ -389,7 +353,7 @@ export function createTommyTextures(): TommyTexturePack {
   csCtx.fillRect(0, 0, 128, 128);
   const contactShadow = reg(toTexture(csCan));
 
-  // 12. Hexagonal energy shield force-field texture (matches scudo.jpeg)
+  // 11. Hexagonal energy shield force-field texture (matches scudo.jpeg)
   const [hbCan, hbCtx] = makeCanvas(256, 256);
   hbCtx.clearRect(0, 0, 256, 256);
   hbCtx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
@@ -424,7 +388,6 @@ export function createTommyTextures(): TommyTexturePack {
     shieldFace,
     slowmoFace,
     hazardStripe,
-    jacketBack,
     glowSprite,
     contactShadow,
     hexShieldBubble,

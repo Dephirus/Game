@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { audio } from '../../core/audio';
 import { createBatterySvg } from '../../ui/overlays';
 import { createTommyTextures, TommyTexturePack } from './tommyTextures';
@@ -67,6 +68,7 @@ export class TommyGame {
   private scene!: THREE.Scene;
   private camera!: THREE.PerspectiveCamera;
   private playerLight!: THREE.PointLight;
+  private envRenderTarget: THREE.WebGLRenderTarget | null = null;
 
   private textures!: TommyTexturePack;
   private tommyRig!: TommyCharacterRig;
@@ -210,9 +212,15 @@ export class TommyGame {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     // Vivid, contrasted game/comic aesthetic with ACES tone mapping (lightweight & crisp on mobile)
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.toneMappingExposure = 1.18;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.canvasHost.appendChild(this.renderer.domElement);
+
+    // Lightweight procedural PBR environment map so GLB metallic/roughness textures gleam vividly offline
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.envRenderTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    this.scene.environment = this.envRenderTarget.texture;
+    pmrem.dispose();
 
     // Rich dynamic multi-color lab lighting
     const hemi = new THREE.HemisphereLight(0x9be7ff, 0x0d1b36, 1.15);
@@ -563,6 +571,8 @@ export class TommyGame {
     cancelAnimationFrame(this.rafId);
     window.removeEventListener('keydown', this.boundKeyDown);
     window.removeEventListener('resize', this.boundResize);
+    this.tommyRig?.dispose();
+    this.envRenderTarget?.dispose();
     this.textures?.dispose();
     this.renderer?.dispose();
     this.container.innerHTML = '';
